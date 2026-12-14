@@ -924,6 +924,15 @@ def test_main():
         sys.argv = argv
 
 
+def test_main_invalid_regex():
+    argv = sys.argv
+    try:
+        sys.argv = ["picklescan", "-p", f"{_root_path}/data/benign0_v0.pkl", "--exclude", "("]
+        assert main() == 2
+    finally:
+        sys.argv = argv
+
+
 def test_pickle_files():
     with open(f"{_root_path}/data/malicious13a.pkl", "rb") as file:
         assert pickle.load(file) == 12345

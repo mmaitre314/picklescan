@@ -88,14 +88,14 @@ def main():
     if "log_level" in args and args.log_level is not None:
         _log.setLevel(getattr(logging, args.log_level))
 
-    scan_filter = ScanFilter(
-        exclude=[re.compile(p) for p in args.exclude],
-        include=[re.compile(p) for p in args.include],
-        exclude_dir=[re.compile(p) for p in args.exclude_dir],
-        include_dir=[re.compile(p) for p in args.include_dir],
-    )
-
     try:
+        scan_filter = ScanFilter(
+            exclude=[re.compile(p) for p in args.exclude],
+            include=[re.compile(p) for p in args.include],
+            exclude_dir=[re.compile(p) for p in args.exclude_dir],
+            include_dir=[re.compile(p) for p in args.include_dir],
+        )
+
         if args.path is not None:
             path = os.path.abspath(args.path)
             if not os.path.exists(path):
