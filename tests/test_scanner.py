@@ -1040,3 +1040,24 @@ def test_scan_directory_empty_filter():
     sr = scan_directory_path(f"{_root_path}/data/", scan_filter=sf)
     sr_default = scan_directory_path(f"{_root_path}/data/")
     assert sr.scanned_files == sr_default.scanned_files
+
+
+def test_scan_directory_include_dir_nested_match(tmp_path):
+    """--include-dir can find matching directories beneath unmatched parents."""
+    outer = tmp_path / "outer"
+    target = outer / "target"
+    target.mkdir(parents=True)
+
+    # This file is inside an unmatched parent and should not be scanned.
+    with open(outer / "ignored.pkl", "wb") as file:
+        pickle.dump({"ignored": True}, file)
+
+    # This file is inside the directory matching the include pattern.
+    with open(target / "model.pkl", "wb") as file:
+        pickle.dump({"message": "benign"}, file)
+
+    scan_filter = ScanFilter(include_dir=[re.compile(r"target$")])
+    result = scan_directory_path(str(tmp_path), scan_filter=scan_filter)
+
+    assert result.scanned_files == 1
+    assert result.issues_count == 0
