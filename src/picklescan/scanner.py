@@ -671,7 +671,7 @@ def scan_directory_path(path, scan_filter: Optional[ScanFilter] = None, strict=F
     scan_result = ScanResult([])
 
     for base_path, dir_names, file_names in os.walk(path):
-        # --- directory filtering (prune in-place so os.walk skips them) ---
+        # --- directory filtering (prune excluded directories) ---
         if scan_filter is not None:
             filtered_dirs = []
             for d in dir_names:
@@ -679,11 +679,28 @@ def scan_directory_path(path, scan_filter: Optional[ScanFilter] = None, strict=F
                 if _matches_any(scan_filter.exclude_dir, dir_path):
                     _log.debug("Excluding directory %s (matched --exclude-dir)", dir_path)
                     continue
-                if scan_filter.include_dir and not _matches_any(scan_filter.include_dir, dir_path):
-                    _log.debug("Skipping directory %s (no --include-dir match)", dir_path)
-                    continue
                 filtered_dirs.append(d)
             dir_names[:] = filtered_dirs
+        if scan_filter is not None and scan_filter.include_dir:
+            current_dir = base_path
+            root_dir = os.path.normcase(os.path.abspath(path))
+            included = False
+
+            while True:
+                if _matches_any(scan_filter.include_dir, current_dir):
+                    included = True
+                    break
+
+                if os.path.normcase(os.path.abspath(current_dir)) == root_dir:
+                    break
+
+                parent_dir = os.path.dirname(current_dir)
+                if parent_dir == current_dir:
+                    break
+                current_dir = parent_dir
+
+            if not included:
+                continue
 
         for file_name in file_names:
             file_ext = os.path.splitext(file_name)[1]
